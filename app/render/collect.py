@@ -80,9 +80,9 @@ async def render_page(
     accept_consent: bool = False,
     capture_responses: list[str] | None = None,
     admantx_token: str = "",
-    admantx_max_attempts: int = 5,
+    admantx_max_attempts: int = 0,
     doubleverify_token: str = "",
-    doubleverify_max_attempts: int = 5,
+    doubleverify_max_attempts: int = 0,
 ) -> dict[str, Any]:
     parts = urlsplit(url)
     try:
@@ -284,9 +284,9 @@ async def render_page_sampled(
     accept_consent: bool = False,
     capture_responses: list[str] | None = None,
     admantx_token: str = "",
-    admantx_max_attempts: int = 5,
+    admantx_max_attempts: int = 0,
     doubleverify_token: str = "",
-    doubleverify_max_attempts: int = 5,
+    doubleverify_max_attempts: int = 0,
 ) -> dict[str, Any]:
     """Render `samples` times and replace run-to-run-variable CLS with the median.
 

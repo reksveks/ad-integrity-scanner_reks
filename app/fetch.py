@@ -24,6 +24,7 @@ from app.ssrf import SSRFError, assert_public_host
 MAX_HTML_BYTES = 3_000_000
 MAX_TEXT_BYTES = 1_000_000  # ads.txt / robots.txt are small; cap defensively
 _REDIRECT_STATUS = {301, 302, 303, 307, 308}
+_BOT_BLOCK_STATUS = {403, 429, 503}
 
 _DEFAULT_TIMEOUT = httpx.Timeout(connect=5.0, read=10.0, write=5.0, pool=5.0)
 _DEFAULT_LIMITS = httpx.Limits(max_connections=100, max_keepalive_connections=20)
@@ -72,7 +73,50 @@ async def _read_capped(resp: httpx.Response, max_bytes: int) -> tuple[bytes, boo
     return b"".join(chunks)[:max_bytes], truncated
 
 
+async def _flaresolverr_get(url: str, max_bytes: int) -> FetchResult | None:
+    """Retry a blocked URL through FlareSolverr; None if unavailable or it also fails."""
+    s = get_settings()
+    started = time.monotonic()
+    try:
+        async with httpx.AsyncClient(timeout=s.flaresolverr_timeout_ms / 1000 + 10) as c:
+            r = await c.post(s.flaresolverr_url, json={
+                "cmd": "request.get", "url": url,
+                "maxTimeout": s.flaresolverr_timeout_ms,
+            })
+        data = r.json()
+        sol = data.get("solution") or {}
+        status = sol.get("status")
+        if data.get("status") != "ok" or not status or not 200 <= status < 300:
+            return None
+        text = (sol.get("response") or "")[:max_bytes]
+        final = sol.get("url") or url
+        headers = {k: v for k, v in (sol.get("headers") or {}).items()
+                   if k.lower() in _KEEP_HEADERS}
+        return FetchResult(
+            url=url, ok=True, status=status, final_url=final,
+            https=final.startswith("https://"), content_type=headers.get("content-type"),
+            headers=headers, text=text,
+            elapsed_ms=int((time.monotonic() - started) * 1000),
+        )
+    except Exception:  # noqa: BLE001
+        return None
+
+
 async def fetch(
+    client: httpx.AsyncClient, url: str, *,
+    max_bytes: int = MAX_HTML_BYTES, max_redirects: int = 5,
+) -> FetchResult:
+    result = await _fetch(client, url, max_bytes=max_bytes, max_redirects=max_redirects)
+    if (not result.ok and result.status in _BOT_BLOCK_STATUS
+            and get_settings().flaresolverr_url):
+        solved = await _flaresolverr_get(result.final_url or url, max_bytes)
+        if solved:
+            solved.url = url
+            return solved
+    return result
+
+
+async def _fetch(
     client: httpx.AsyncClient, url: str, *,
     max_bytes: int = MAX_HTML_BYTES, max_redirects: int = 5,
 ) -> FetchResult:

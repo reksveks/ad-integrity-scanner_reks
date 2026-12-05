@@ -12,6 +12,7 @@ from typing import Any
 
 import asyncpg
 
+from app.db import dumps_jsonb
 
 async def get(conn: asyncpg.Connection, domain: str) -> dict[str, Any] | None:
     """Return cached domain signals iff present and not past the domain TTL."""
@@ -38,5 +39,5 @@ async def put(
             fetched_at = EXCLUDED.fetched_at,
             expires_at = EXCLUDED.expires_at
         """,
-        domain, json.dumps(signals), expires_at,
+        domain, dumps_jsonb(signals), expires_at,
     )

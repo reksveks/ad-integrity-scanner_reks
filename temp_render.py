@@ -35,10 +35,6 @@ async def main(url: str, dwell_ms: int) -> None:
             pool, url, dwell_ms=dwell_ms,
             accept_consent=settings.render_accept_cmp,
             capture_responses=["https://pub.doubleverify.com/dvtag/signals/bsc/pub.json"],
-            admantx_token=settings.admantx_token,
-            admantx_max_attempts=settings.admantx_max_attempts,
-            doubleverify_token=settings.doubleverify_token,
-            doubleverify_max_attempts=settings.doubleverify_max_attempts,
         )
     finally:
         await pool.stop()

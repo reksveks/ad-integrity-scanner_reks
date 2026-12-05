@@ -7,6 +7,7 @@ import asyncpg
 
 from app import ledger, queue
 from app.config import Settings
+from app.db import dumps_jsonb
 from app.queue import Job
 
 
@@ -34,8 +35,8 @@ async def persist(
             """,
             job.scan_id, job.url_hash, job.url, job.domain,
             result["scan_tier"], result["confidence"],
-            json.dumps(result["signals"]), json.dumps(result["metrics"]),
-            json.dumps(result["sub_scores"]), json.dumps(result.get("score_breakdown", {})),
+            dumps_jsonb(result["signals"]), dumps_jsonb(result["metrics"]),
+            dumps_jsonb(result["sub_scores"]), dumps_jsonb(result.get("score_breakdown", {})),
             result["integrity_score"],
             settings.scanner_version, settings.scoring_version,
         )

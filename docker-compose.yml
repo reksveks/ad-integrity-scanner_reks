@@ -1,0 +1,67 @@
+x-app: &app
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    AI_DATABASE_URL: postgresql://scanner:scanner@db:5432/ad_integrity
+    AI_RENDER_BROWSER_CHANNEL: chromium
+    AI_RENDER_HEADLESS: "true"
+    AI_FLARESOLVERR_URL: http://flaresolverr:8191/v1
+  depends_on:
+    db:
+      condition: service_healthy
+    flaresolverr:
+      condition: service_started
+  restart: unless-stopped
+
+services:
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    environment:
+      LOG_LEVEL: info
+    restart: unless-stopped
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: scanner
+      POSTGRES_PASSWORD: scanner
+      POSTGRES_DB: ad_integrity
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U scanner -d ad_integrity"]
+      interval: 5s
+      retries: 10
+    ports:
+      - "5432:5432"
+
+  api:
+    <<: *app
+    ports:
+      - "8000:8000"
+
+  static_worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.static_worker"]
+    depends_on:
+      api:
+        condition: service_started
+
+  render_worker:
+    <<: *app
+    command: ["python", "-m", "app.workers.render_worker"]
+    shm_size: "1gb"
+    depends_on:
+      api:
+        condition: service_started
+
+  maintenance:
+    <<: *app
+    command: ["python", "-m", "app.workers.maintenance"]
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  pgdata:

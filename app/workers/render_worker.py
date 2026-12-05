@@ -79,10 +79,6 @@ async def _scan_render(pool: asyncpg.Pool, render_pool: RenderPool, job: Job) ->
             render_page_sampled(
                 render_pool, job.url, dwell_ms=settings.render_dwell_ms, samples=settings.render_samples,
                 accept_consent=settings.render_accept_cmp,
-                admantx_token=settings.admantx_token,
-                admantx_max_attempts=settings.admantx_max_attempts,
-                doubleverify_token=settings.doubleverify_token,
-                doubleverify_max_attempts=settings.doubleverify_max_attempts,
             ),
             timeout=budget_s,
         )

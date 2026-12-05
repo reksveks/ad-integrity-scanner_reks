@@ -70,13 +70,13 @@ class Settings(BaseSettings):
 
     # AdmantX proactive pull: set token to enable. Empty string = disabled.
     # Pull runs concurrently during the render dwell so it adds no extra latency.
-    admantx_token: str = ""
-    admantx_max_attempts: int = 5
+    # admantx_token: str = ""
+    # admantx_max_attempts: int = 5
 
     # DoubleVerify proactive pull: set token to enable. Empty string = disabled.
     # Pull runs concurrently during the render dwell so it adds no extra latency.
-    doubleverify_token: str = ""
-    doubleverify_max_attempts: int = 5
+    # doubleverify_token: str = ""
+    # doubleverify_max_attempts: int = 5
 
     # When True, links discovered on each scanned page are submitted to the queue
     # (same-domain only, deduplicated via the normal TTL ledger).
@@ -91,6 +91,11 @@ class Settings(BaseSettings):
     # "chrome" (requires `playwright install chrome` — better Cloudflare evasion),
     # "msedge", etc.  Set AI_RENDER_BROWSER_CHANNEL=chrome in .env to enable.
     render_browser_channel: str = "chromium"
+
+    # FlareSolverr endpoint (e.g. http://flaresolverr:8191/v1). When set, the static
+    # fetch retries Cloudflare-style blocks (403/429/503) through it. Empty = off.
+    flaresolverr_url: str = ""
+    flaresolverr_timeout_ms: int = 60000
 
     # Resource types aborted during render. Default keeps images (accurate page
     # weight); add 'image' to cut bandwidth at the cost of weight accuracy.

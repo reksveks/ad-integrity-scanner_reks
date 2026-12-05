@@ -1,13 +1,23 @@
 """Async Postgres pool + schema bootstrap."""
 from __future__ import annotations
 
+import json
 import pathlib
+import re
+from typing import Any
 
 import asyncpg
 
 from app.config import get_settings
 
 _SCHEMA_PATH = pathlib.Path(__file__).resolve().parent.parent / "sql" / "schema.sql"
+
+# Postgres JSONB rejects \u0000; drop it (only when the backslash isn't itself escaped).
+_NUL_ESCAPE = re.compile(r"(?<!\\)((?:\\\\)*)\\u0000")
+
+
+def dumps_jsonb(value: Any) -> str:
+    return _NUL_ESCAPE.sub(r"\1", json.dumps(value))
 
 _pool: asyncpg.Pool | None = None
 
