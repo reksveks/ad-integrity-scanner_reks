@@ -1,0 +1,36 @@
+# Workers-only stack for additional machines. The database, API and maintenance
+# worker run on the main machine (docker-compose.yml).
+#
+#   AI_DATABASE_URL=postgresql://scanner:<password>@<main-machine-ip>:5432/ad_integrity \
+#     docker compose -f docker-compose.worker.yml up -d --build
+#
+# Scale a worker type with: --scale render_worker=2
+x-worker: &worker
+  build: .
+  env_file:
+    - path: .env
+      required: false
+  environment:
+    AI_DATABASE_URL: ${AI_DATABASE_URL:?set AI_DATABASE_URL to the main machine's Postgres}
+    AI_RENDER_BROWSER_CHANNEL: chromium
+    AI_RENDER_HEADLESS: "true"
+    AI_FLARESOLVERR_URL: http://flaresolverr:8191/v1
+  depends_on:
+    - flaresolverr
+  restart: unless-stopped
+
+services:
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    environment:
+      LOG_LEVEL: info
+    restart: unless-stopped
+
+  static_worker:
+    <<: *worker
+    command: ["python", "-m", "app.workers.static_worker"]
+
+  render_worker:
+    <<: *worker
+    command: ["python", "-m", "app.workers.render_worker"]
+    shm_size: "1gb"

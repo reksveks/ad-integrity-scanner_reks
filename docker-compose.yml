@@ -4,7 +4,7 @@ x-app: &app
     - path: .env
       required: false
   environment:
-    AI_DATABASE_URL: postgresql://scanner:scanner@db:5432/ad_integrity
+    AI_DATABASE_URL: postgresql://scanner:${POSTGRES_PASSWORD:-scanner}@db:5432/ad_integrity
     AI_RENDER_BROWSER_CHANNEL: chromium
     AI_RENDER_HEADLESS: "true"
     AI_FLARESOLVERR_URL: http://flaresolverr:8191/v1
@@ -25,7 +25,7 @@ services:
     image: postgres:17
     environment:
       POSTGRES_USER: scanner
-      POSTGRES_PASSWORD: scanner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-scanner}
       POSTGRES_DB: ad_integrity
     volumes:
       - pgdata:/var/lib/postgresql/data
