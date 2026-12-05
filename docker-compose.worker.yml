@@ -2,10 +2,15 @@
 # worker run on the main machine (docker-compose.yml).
 #
 #   AI_DATABASE_URL=postgresql://scanner:<password>@<main-machine-ip>:5432/ad_integrity \
-#     docker compose -f docker-compose.worker.yml up -d --build
+#     docker compose -f docker-compose.worker.yml pull
+#   (then: docker compose -f docker-compose.worker.yml up -d)
+#
+# The image is built by .github/workflows/docker.yml and pulled from ghcr.io.
+# If the package is private: docker login ghcr.io (user + PAT with read:packages).
 #
 # Scale a worker type with: --scale render_worker=2
 x-worker: &worker
+  image: ghcr.io/reksveks/ad-integrity-scanner_reks:${IMAGE_TAG:-latest}
   build: .
   env_file:
     - path: .env
